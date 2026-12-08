@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Levanta el entorno de liberación en local (mismo contenedor que en Render).
+# Levanta el entorno de liberación en local (mismo contenedor que en Railway).
 #   cp .env.example .env    # una sola vez
 #   ./scripts/run_local.sh  -> http://localhost:8000/docs
 set -euo pipefail

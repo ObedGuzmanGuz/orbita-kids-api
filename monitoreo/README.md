@@ -5,8 +5,8 @@ Prometheus lee `GET /metrics` de la API publicada cada 30 segundos y Grafana mue
 
 ## Pasos
 
-1. Edita `prometheus/objetivos.yml` y pon el host de tu servicio de Render
-   (por ejemplo `orbita-kids-api.onrender.com`, sin `https://`).
+1. Edita `prometheus/objetivos.yml` y pon el host de tu servicio de Railway
+   (por ejemplo `orbita-kids-api-production.up.railway.app`, sin `https://`).
 2. Desde esta carpeta:
    ```bash
    docker compose up -d
@@ -30,7 +30,7 @@ Se usan los puertos 3001 y 9091 para no chocar con el monitoreo de la app móvil
 Las reglas de `prometheus/alertas.yml` marcan cuándo se incumple el objetivo
 (Prometheus → *Alerts*).
 
-> Mientras Prometheus esté corriendo, su lectura cada 30 s mantiene despierto el servicio gratuito
-> de Render; al apagarlo, Render vuelve a dormir el servicio tras 15 minutos sin tráfico.
+> En el plan gratuito de Railway (después de la prueba de 30 días) el servicio se duerme cuando no
+> recibe tráfico; mientras Prometheus esté corriendo, su lectura cada 30 s lo mantiene despierto.
 
 Para regenerar el tablero después de editarlo en código: `python generar_dashboard.py`.

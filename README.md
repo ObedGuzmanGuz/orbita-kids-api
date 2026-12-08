@@ -13,7 +13,7 @@ Software* (opción B: API del backend).
 | Versión | ver [`VERSION`](VERSION) y [`CHANGELOG.md`](CHANGELOG.md) |
 | Tecnología | Python 3.12 · FastAPI · Uvicorn · Docker |
 | Pipeline | GitHub Actions ([`ci-cd.yml`](.github/workflows/ci-cd.yml)) |
-| Alojamiento | Render (plan gratuito, servicio web con Docker) |
+| Alojamiento | Railway (plan gratuito, sin tarjeta; servicio con Docker) |
 | Artefacto | Imagen `ghcr.io/obedguzmanguz/orbita-kids-api:<versión>` |
 | Monitoreo | `/metrics` (Prometheus) · tablero de Grafana · sonda programada |
 
@@ -21,7 +21,7 @@ Software* (opción B: API del backend).
 
 | Método | Ruta | Uso |
 |---|---|---|
-| GET | `/health` | Salud básica. Render la usa para aprobar cada despliegue. |
+| GET | `/health` | Salud básica. Railway la usa para aprobar cada despliegue. |
 | GET | `/ready` | Lista para tráfico (datos cargados, `API_KEY` configurada). |
 | GET | `/version` | Versión, commit y tiempo en línea. El pipeline la usa para verificar. |
 | GET | `/metrics` | Métricas en formato Prometheus. |
@@ -41,7 +41,6 @@ tests/               pruebas unitarias y de contrato (pytest)
 scripts/             build, pruebas, despliegue, verificación, reversión, sonda
 .github/workflows/   ci-cd.yml · rollback.yml · monitoreo.yml
 Dockerfile           imagen de ejecución (multi-etapa, usuario sin privilegios)
-render.yaml          entorno de liberación como código (Blueprint de Render)
 monitoreo/           Prometheus + Grafana para la API publicada
 docs/                contrato de la API y procedimiento de recuperación
 ```
@@ -52,10 +51,10 @@ docs/                contrato de la API y procedimiento de recuperación
 |---|---|---|
 | `APP_ENV` | `local` (`production` en la imagen) | Nombre del entorno. |
 | `LOG_LEVEL` | `INFO` | Nivel de los registros (JSON a la salida estándar). |
-| `API_KEY` | — | Clave para registrar intentos. En Render se **genera sola**; nunca va en el repo. |
+| `API_KEY` | — | Clave para registrar intentos. Se define en Railway → *Variables*; nunca va en el repo. |
 | `CORS_ORIGINS` | `*` | Orígenes permitidos, separados por coma. |
-| `PORT` | `8000` | Puerto HTTP (Render lo puede reemplazar). |
-| `GIT_COMMIT` / `RENDER_GIT_COMMIT` | — | Commit que reporta `/version`. |
+| `PORT` | `8000` | Puerto HTTP (Railway asigna el suyo). |
+| `GIT_COMMIT` / archivo `COMMIT` | — | Commit que reporta `/version` (el pipeline escribe `COMMIT` antes de desplegar). |
 
 Copia [`.env.example`](.env.example) a `.env` para correr en local.
 
@@ -82,14 +81,14 @@ uvicorn app.main:app --reload
 
 ```
 push / PR a main ──► 1 Lint y pruebas ──► 2 Imagen Docker + pruebas de humo del contenedor ──► GHCR
-tag vX.Y.Z ────────► 1 ──► 2 ──► 3 Despliegue en Render (deploy hook) + verificación pública ──► 4 Release
+tag vX.Y.Z ────────► 1 ──► 2 ──► 3 Despliegue en Railway (railway up) + verificación pública ──► 4 Release
 ```
 
 1. **Lint y pruebas** — `ruff` y `pytest` con cobertura; revisa que el tag coincida con `VERSION`.
 2. **Artefacto** — construye la imagen, la levanta, corre las pruebas de humo, espera el
    `HEALTHCHECK` de Docker y la publica en GitHub Container Registry.
-3. **Despliegue** — pide a Render el despliegue del commit exacto y espera a que `/version` lo
-   reporte; luego corre las pruebas de humo contra la URL pública.
+3. **Despliegue** — sube el código del commit a Railway con `railway up` y espera a que `/version`
+   reporte ese commit; luego corre las pruebas de humo contra la URL pública.
 4. **Liberación** — crea el GitHub Release con las notas y las evidencias.
 
 ### Liberar una versión nueva
@@ -101,23 +100,28 @@ git push origin main --follow-tags
 
 ## Configuración inicial (una sola vez)
 
-1. **Render** → *New* → *Blueprint* → elegir este repositorio → *Apply*. Se crea el servicio
-   `orbita-kids-api` con lo definido en `render.yaml` (plan gratuito, `/health`, `API_KEY` generada).
-2. En el servicio de Render → *Settings* → *Deploy Hook* → copiar la URL.
-3. En GitHub → *Settings* → *Secrets and variables* → *Actions*:
-   - **Secret** `RENDER_DEPLOY_HOOK_URL` = la URL del deploy hook.
-   - **Variable** `API_URL` = la URL pública, por ejemplo `https://orbita-kids-api.onrender.com`.
-4. Ejecutar *Actions* → *CI/CD* → *Run workflow*, o subir un tag.
+1. **Railway** (https://railway.com) → entrar con GitHub. No pide tarjeta.
+2. *New Project* → *Empty Project*. Dentro: *Create* → *Empty Service* y nómbralo `orbita-kids-api`.
+3. En el servicio:
+   - *Variables* → `API_KEY` = `${{secret(32)}}` (Railway genera un valor aleatorio).
+   - *Variables* → `PORT` = `8000`.
+   - *Settings* → *Deploy* → *Healthcheck Path* = `/health`.
+   - *Settings* → *Networking* → *Generate Domain* (puerto `8000`) → copiar la URL pública.
+4. En el proyecto: *Settings* → *Tokens* → crear un token de proyecto para el entorno `production`.
+5. En GitHub → *Settings* → *Secrets and variables* → *Actions*:
+   - **Secret** `RAILWAY_TOKEN` = el token de proyecto.
+   - **Variable** `API_URL` = la URL pública, por ejemplo `https://orbita-kids-api-production.up.railway.app`.
+6. Subir un tag `vX.Y.Z` (ver arriba) o ejecutar *Actions* → *CI/CD* → *Run workflow*.
 
 ## Monitoreo
 
-- **Registros:** panel de Render → *Logs* (una línea JSON por petición, con `request_id`,
-  `status` y `duration_ms`).
+- **Registros:** Railway → servicio → *Deployments* → *View logs* (una línea JSON por petición,
+  con `request_id`, `status` y `duration_ms`).
 - **Métricas:** `GET /metrics`. Para verlas en Grafana: [`monitoreo/README.md`](monitoreo/README.md).
 - **Sonda programada:** el workflow *Monitoreo* mide disponibilidad y latencia cada 30 minutos.
 
 ## Recuperación ante fallos
 
 Ver [`docs/RECUPERACION.md`](docs/RECUPERACION.md). Resumen: si un despliegue nuevo no pasa `/health`,
-Render conserva la versión anterior; para volver a una versión estable se ejecuta *Actions* →
+Railway conserva la versión anterior; para volver a una versión estable se ejecuta *Actions* →
 *Reversión (rollback)* con el tag, o `./scripts/rollback.sh v1.0.0`.

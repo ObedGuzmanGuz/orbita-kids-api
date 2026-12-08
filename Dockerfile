@@ -11,7 +11,7 @@ RUN python -m venv /venv && /venv/bin/pip install -r requirements.txt
 FROM python:3.12-slim AS runtime
 
 # Datos de la versión: el pipeline los pasa con --build-arg.
-# En Render quedan vacíos y la app usa RENDER_GIT_COMMIT.
+# En Railway quedan vacíos y la app lee el archivo COMMIT que escribe el pipeline.
 ARG GIT_COMMIT=""
 ARG BUILD_DATE=""
 LABEL org.opencontainers.image.title="orbita-kids-api" \
@@ -30,13 +30,14 @@ ENV PATH="/venv/bin:$PATH" \
 RUN useradd --create-home --uid 10001 orbita
 WORKDIR /app
 COPY --from=build /venv /venv
-COPY VERSION .
+# COMMI[T] copia el archivo COMMIT solo si existe (lo crea el pipeline).
+COPY VERSION COMMI[T] ./
 COPY app ./app
 USER orbita
 
 EXPOSE 8000
 
-# Docker revisa la salud del contenedor con el mismo endpoint que Render.
+# Docker revisa la salud del contenedor con el mismo endpoint que Railway.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD python -c "import os,urllib.request; urllib.request.urlopen(f'http://127.0.0.1:{os.environ.get(\"PORT\",\"8000\")}/health', timeout=4)" || exit 1
 

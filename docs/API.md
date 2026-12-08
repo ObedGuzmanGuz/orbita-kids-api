@@ -1,6 +1,6 @@
 # Contrato de la API (v1)
 
-Base: `https://<servicio>.onrender.com`. Respuestas en JSON. Las rutas de negocio llevan el
+Base: `https://<servicio>.up.railway.app`. Respuestas en JSON. Las rutas de negocio llevan el
 prefijo `/api/v1` para poder cambiar el contrato sin romper la app.
 
 ## Misiones

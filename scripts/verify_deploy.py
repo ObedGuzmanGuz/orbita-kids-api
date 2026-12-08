@@ -2,11 +2,11 @@
 """Verificación posterior al despliegue.
 
 1. Espera a que la URL pública responda con el commit recién desplegado
-   (/version). Tolera el arranque en frío del plan gratuito de Render.
+   (/version). Tolera el arranque en frío y el tiempo de build de Railway.
 2. Corre las pruebas de humo contra la URL pública.
 
 Uso:
-  python scripts/verify_deploy.py https://orbita-kids-api.onrender.com --commit <sha>
+  python scripts/verify_deploy.py https://orbita-kids-api-production.up.railway.app --commit <sha>
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ def commit_publicado(base: str) -> str | None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Verifica un despliegue en Render")
+    parser = argparse.ArgumentParser(description="Verifica un despliegue en Railway")
     parser.add_argument("url")
     parser.add_argument("--commit", required=True, help="SHA que debe quedar publicado")
     parser.add_argument("--timeout", type=int, default=900, help="Segundos máximos de espera")
@@ -56,7 +56,7 @@ def main() -> int:
         if transcurrido > args.timeout:
             print(
                 "✘ La versión nueva no quedó en línea a tiempo. Si su /health falló,\n"
-                "  Render mantiene la versión anterior; revisa los registros del despliegue."
+                "  Railway mantiene la versión anterior; revisa los registros del despliegue."
             )
             return 1
         time.sleep(args.intervalo)

@@ -40,7 +40,8 @@ jobs:
 
       - name: Desplegar la versión anterior y verificarla (scripts/rollback.sh)
         env:
-          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+          RAILWAY_SERVICE: ${{ vars.RAILWAY_SERVICE || 'orbita-kids-api' }}
           API_URL: ${{ vars.API_URL }}
         run: ./scripts/rollback.sh "${{ inputs.version }}"
 

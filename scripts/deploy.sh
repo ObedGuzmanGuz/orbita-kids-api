@@ -1,19 +1,24 @@
 #!/usr/bin/env bash
-# Pide a Render que despliegue un commit concreto (deploy hook).
-# La URL del hook es un secreto: se lee de RENDER_DEPLOY_HOOK_URL y nunca se imprime.
-#   RENDER_DEPLOY_HOOK_URL=... ./scripts/deploy.sh <sha>
+# Despliega en Railway el código del commit actual con la CLI de Railway.
+# El token de proyecto es un secreto: se lee de RAILWAY_TOKEN y nunca se imprime.
+#   RAILWAY_TOKEN=... RAILWAY_SERVICE=orbita-kids-api ./scripts/deploy.sh [<sha>]
 set -euo pipefail
+cd "$(dirname "$0")/.."
 
-COMMIT="${1:-${GITHUB_SHA:-}}"
-: "${RENDER_DEPLOY_HOOK_URL:?Falta la variable RENDER_DEPLOY_HOOK_URL}"
-: "${COMMIT:?Indica el commit a desplegar}"
+: "${RAILWAY_TOKEN:?Falta la variable RAILWAY_TOKEN (token de proyecto de Railway)}"
+SERVICIO="${RAILWAY_SERVICE:-orbita-kids-api}"
+COMMIT="${1:-$(git rev-parse HEAD)}"
 
-echo "==> Solicitando a Render el despliegue del commit ${COMMIT:0:12}"
-RESPUESTA="$(curl -sS -o /tmp/render_deploy.json -w '%{http_code}' -X POST \
-  "${RENDER_DEPLOY_HOOK_URL}&ref=${COMMIT}")"
+if ! command -v railway >/dev/null 2>&1; then
+  echo "==> Instalando la CLI de Railway"
+  npm install -g @railway/cli@5.2.0 >/dev/null
+fi
 
-case "$RESPUESTA" in
-  200) echo "Despliegue iniciado: $(cat /tmp/render_deploy.json)";;
-  202) echo "Render ya tenía un despliegue en curso; este quedó en espera.";;
-  *)   echo "Render respondió HTTP ${RESPUESTA}:"; cat /tmp/render_deploy.json; exit 1;;
-esac
+# El servicio no recibe el historial de Git: el commit viaja en el archivo COMMIT,
+# que la API muestra en /version y que la verificación compara.
+echo "${COMMIT}" > COMMIT
+trap 'rm -f COMMIT' EXIT
+
+echo "==> Desplegando en Railway (servicio ${SERVICIO}, commit ${COMMIT:0:12}, v$(tr -d '[:space:]' < VERSION))"
+railway up --ci --service "${SERVICIO}"
+echo "Build terminado en Railway; la verificación espera a que /version muestre el commit."

@@ -3,13 +3,13 @@
 
 Se usan en tres momentos del pipeline:
   1. contra el contenedor recién construido (dentro de GitHub Actions),
-  2. contra la URL pública después de desplegar en Render,
+  2. contra la URL pública después de desplegar en Railway,
   3. a mano, para comprobar el servicio en cualquier momento.
 
 Solo usa la biblioteca estándar, así que corre igual en Windows, Linux o CI.
 
 Uso:
-  python scripts/smoke_test.py https://orbita-kids-api.onrender.com
+  python scripts/smoke_test.py https://orbita-kids-api-production.up.railway.app
   python scripts/smoke_test.py http://localhost:8000 --api-key CLAVE --salida reportes/smoke.json
 """
 

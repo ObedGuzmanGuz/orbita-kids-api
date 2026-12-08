@@ -1,4 +1,4 @@
-# Cambia el host por el de tu servicio en Render (sin https:// ni barra final).
-- targets: ["orbita-kids-api.onrender.com"]
+# Cambia el host por el de tu servicio en Railway (sin https:// ni barra final).
+- targets: ["orbita-kids-api-production.up.railway.app"]
   labels:
     entorno: produccion

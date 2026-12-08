@@ -1,7 +1,7 @@
 """Configuración de la API leída de variables de entorno.
 
 Ningún secreto vive en el código: todo llega por variables de entorno
-(en Render, desde el panel o el Blueprint; en local, desde .env).
+(en Railway, desde la pestaña Variables del servicio; en local, desde .env).
 """
 
 from __future__ import annotations
@@ -25,12 +25,21 @@ def _leer_version() -> str:
 
 
 def _leer_commit() -> str:
-    """Commit desplegado: GIT_COMMIT (build de CI) o RENDER_GIT_COMMIT (Render)."""
-    for nombre in ("GIT_COMMIT", "RENDER_GIT_COMMIT"):
+    """Commit desplegado.
+
+    Orden: GIT_COMMIT (imagen construida por el pipeline), RAILWAY_GIT_COMMIT_SHA
+    (Railway conectado a GitHub) o el archivo COMMIT que el pipeline escribe antes
+    de subir el código con `railway up`.
+    """
+    for nombre in ("GIT_COMMIT", "RAILWAY_GIT_COMMIT_SHA"):
         valor = os.getenv(nombre, "").strip()
         if valor:
             return valor
-    return "local"
+    try:
+        valor = (RAIZ / "COMMIT").read_text(encoding="utf-8").strip()
+    except OSError:
+        valor = ""
+    return valor or "local"
 
 
 def _lista(valor: str) -> list[str]:

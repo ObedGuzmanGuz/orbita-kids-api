@@ -1,7 +1,7 @@
 """API de demostración de Órbita Kids.
 
 Rutas operativas (para el despliegue y el monitoreo):
-  GET /health   salud básica (Render la usa para aprobar cada despliegue)
+  GET /health   salud básica (Railway la usa para aprobar cada despliegue)
   GET /ready    lista para recibir tráfico (datos cargados, configuración válida)
   GET /version  versión y commit desplegados (el pipeline la usa para verificar)
   GET /metrics  métricas en formato Prometheus

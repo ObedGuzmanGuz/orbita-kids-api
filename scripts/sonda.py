@@ -11,7 +11,7 @@ Agrega una fila a reportes/sonda.csv y una tabla al resumen de GitHub Actions.
 Sale con código 1 si la disponibilidad queda por debajo del objetivo (SLO),
 lo que hace que GitHub avise por correo.
 
-Uso: python scripts/sonda.py https://orbita-kids-api.onrender.com --muestras 10
+Uso: python scripts/sonda.py https://orbita-kids-api-production.up.railway.app --muestras 10
 """
 
 from __future__ import annotations
