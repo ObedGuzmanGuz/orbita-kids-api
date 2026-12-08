@@ -16,6 +16,7 @@ Software* (opción B: API del backend).
 | Alojamiento | Railway (plan gratuito, sin tarjeta; servicio con Docker) |
 | Artefacto | Imagen `ghcr.io/obedguzmanguz/orbita-kids-api:<versión>` |
 | Monitoreo | `/metrics` (Prometheus) · tablero de Grafana · sonda programada |
+| URL pública | https://orbita-kids-api-production.up.railway.app ([`/docs`](https://orbita-kids-api-production.up.railway.app/docs)) |
 
 ## Endpoints
 
