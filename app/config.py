@@ -27,19 +27,18 @@ def _leer_version() -> str:
 def _leer_commit() -> str:
     """Commit desplegado.
 
-    Orden: GIT_COMMIT (imagen construida por el pipeline), RAILWAY_GIT_COMMIT_SHA
-    (Railway conectado a GitHub) o el archivo COMMIT que el pipeline escribe antes
-    de subir el código con `railway up`.
+    Orden: GIT_COMMIT (imagen construida por el pipeline), el archivo COMMIT que
+    el pipeline escribe antes de subir el código con `railway up`, o
+    RAILWAY_GIT_COMMIT_SHA (despliegue hecho por Railway desde GitHub).
     """
-    for nombre in ("GIT_COMMIT", "RAILWAY_GIT_COMMIT_SHA"):
-        valor = os.getenv(nombre, "").strip()
-        if valor:
-            return valor
+    valor = os.getenv("GIT_COMMIT", "").strip()
+    if valor:
+        return valor
     try:
         valor = (RAIZ / "COMMIT").read_text(encoding="utf-8").strip()
     except OSError:
         valor = ""
-    return valor or "local"
+    return valor or os.getenv("RAILWAY_GIT_COMMIT_SHA", "").strip() or "local"
 
 
 def _lista(valor: str) -> list[str]:
