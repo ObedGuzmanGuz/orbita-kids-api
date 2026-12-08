@@ -39,6 +39,17 @@ Sin el token, `/metrics` responde **401**.
 1. *Dashboards* → *New* → *Import* → sube `monitoreo/grafana-cloud/orbita-kids-api.json`.
 2. En **Prometheus**, elige la fuente de tu stack (`grafanacloud-<stack>-prom`) → *Import*.
 
+Para actualizarlo después de regenerarlo (`python monitoreo/generar_dashboard.py`), impórtalo
+otra vez: como tiene un uid fijo (`orbita-kids-api-cloud`), Grafana ofrece **Overwrite** y el
+enlace público se conserva.
+
+### Datos para la demostración
+
+Si la API casi no recibe tráfico, las gráficas se ven vacías. *Actions* → **Tráfico de
+demostración** → *Run workflow* genera peticiones durante los minutos que indiques (incluye
+algunos 401 y 404 a propósito). Con el secreto `API_KEY` en GitHub (el mismo valor que en
+Railway) también registra intentos de misión.
+
 ### 4. Compartirlo con un enlace público
 
 1. Abre el tablero → *Share* → **Share externally**.

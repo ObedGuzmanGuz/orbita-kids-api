@@ -128,6 +128,8 @@ verificación, el pipeline crea el tag `v<VERSION>` y el Release.
 - **Métricas:** `GET /metrics` (protegido con `METRICS_TOKEN`). Versión local con Docker:
   [`monitoreo/README.md`](monitoreo/README.md).
 - **Sonda programada:** el workflow *Monitoreo* mide disponibilidad y latencia cada 30 minutos.
+- **Tráfico de demostración:** el workflow *Tráfico de demostración* genera peticiones para que
+  el tablero tenga datos antes de una presentación.
 
 ## Recuperación ante fallos
 

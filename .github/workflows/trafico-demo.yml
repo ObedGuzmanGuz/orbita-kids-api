@@ -1,0 +1,32 @@
+# Genera tráfico de demostración para que el tablero de Grafana tenga datos
+# (útil antes de la presentación). Actions → «Tráfico de demostración» → Run workflow.
+name: Tráfico de demostración
+
+on:
+  workflow_dispatch:
+    inputs:
+      minutos:
+        description: "Duración en minutos"
+        default: "10"
+
+permissions:
+  contents: read
+
+jobs:
+  trafico:
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Generar tráfico contra la API publicada
+        env:
+          API_URL: ${{ vars.API_URL }}
+          # Opcional: con el secreto API_KEY también se registran intentos de misión.
+          API_KEY: ${{ secrets.API_KEY }}
+        run: |
+          if [ -z "$API_URL" ]; then
+            echo "::error::Falta la variable API_URL"
+            exit 1
+          fi
+          python3 scripts/trafico_demo.py "$API_URL" --minutos "${{ inputs.minutos }}"
