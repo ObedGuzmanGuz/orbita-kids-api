@@ -1,3 +1,7 @@
+## v1.1.1 · 2026-12-08
+
+- Título y descripción de la documentación interactiva (`/docs`) de la API del backend.
+
 ## v1.1.0 · 2026-12-08
 
 - `/metrics` se protege con `METRICS_TOKEN` (Bearer o Basic auth) para conectarlo a Grafana Cloud.

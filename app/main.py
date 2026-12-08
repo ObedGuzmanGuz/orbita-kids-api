@@ -1,4 +1,4 @@
-"""API de demostración de Órbita Kids- para el despligue .
+"""API del backend de Órbita Kids.
 
 Rutas operativas (para el despliegue y el monitoreo):
   GET /health   salud básica (Railway la usa para aprobar cada despliegue)
@@ -67,9 +67,12 @@ async def ciclo_de_vida(_: FastAPI):
 
 
 app = FastAPI(
-    title="Órbita Kids · API de demostración",
+    title="Órbita Kids · API",
     version=settings.version,
-    description="API con datos de demostración para la app móvil de Órbita Kids.",
+    description=(
+        "API del backend de la app móvil de Órbita Kids: catálogo de misiones, "
+        "registro de intentos y progreso de los estudiantes."
+    ),
     lifespan=ciclo_de_vida,
 )
 app.add_middleware(MiddlewareObservabilidad, logger=logger)
