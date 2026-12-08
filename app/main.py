@@ -1,4 +1,4 @@
-"""API de demostración de Órbita Kids.
+"""API de demostración de Órbita Kids- para el despligue .
 
 Rutas operativas (para el despliegue y el monitoreo):
   GET /health   salud básica (Railway la usa para aprobar cada despliegue)
