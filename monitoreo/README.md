@@ -38,3 +38,14 @@ Las reglas de `prometheus/alertas.yml` marcan cuándo se incumple el objetivo
 > recibe tráfico; mientras Prometheus esté corriendo, su lectura cada 30 s lo mantiene despierto.
 
 Para regenerar el tablero después de editarlo en código: `python generar_dashboard.py`.
+
+
+## Integrantes del equipo
+
+| Integrante | Rol |
+|---|---|
+| Yazmin Gutiérrez Hernández | Líder del equipo y Frontend |
+| Michelle Castro Otero | Backend |
+| Obed Guzmán Flores | Backend y Documentación |
+| Citlalli Pérez Dionicio | QA (Pruebas de calidad) |
+| Jennifer Bautista Barrios | Documentación |
