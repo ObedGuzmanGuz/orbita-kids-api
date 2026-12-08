@@ -62,3 +62,11 @@ el tag que falló, para conservar el historial.
 
 1. Railway → servicio → *Variables* → `API_KEY` → cambiar el valor (o `${{secret(32)}}` otra vez).
 2. Railway vuelve a desplegar con la nueva clave. Entregar la clave solo a quien la necesite.
+
+## Miembros del equipo:
+  Obed Guzmán Flores
+  Yazmin Gutierrez Hernandez
+  Citlalli Perez Dionicio
+  Jennifer Bautista Barrios
+  Michelle Castro Otero
+
