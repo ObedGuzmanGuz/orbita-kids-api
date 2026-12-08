@@ -6,7 +6,9 @@
 #                                                                     └─► 4 GitHub Release
 #
 # - push a main y pull requests: etapas 1 y 2 (la imagen se publica en GHCR solo en push).
-# - tag vX.Y.Z o ejecución manual: además despliega y verifica (etapas 3 y 4).
+# - tag vX.Y.Z: además despliega, verifica y publica el Release (etapas 3 y 4).
+# - ejecución manual (Actions → Run workflow): despliega y verifica; con «liberar» marcado
+#   crea además el tag v<VERSION> y el Release cuando la verificación pasa.
 name: CI/CD · liberación y despliegue
 
 on:
@@ -16,6 +18,11 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      liberar:
+        description: "Crear el tag v<VERSION> y el GitHub Release si la verificación pasa"
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -23,6 +30,8 @@ permissions:
 env:
   IMAGE: ghcr.io/obedguzmanguz/orbita-kids-api
   PYTHON_VERSION: "3.12"
+  # "true" cuando esta ejecución publica una versión estable.
+  LIBERACION: ${{ startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.liberar) }}
 
 concurrency:
   group: ci-cd-${{ github.ref }}
@@ -54,6 +63,16 @@ jobs:
             exit 1
           fi
           echo "Versión identificada: $VERSION"
+
+      - name: Revisar que la versión manual no exista todavía
+        if: github.event_name == 'workflow_dispatch' && inputs.liberar
+        run: |
+          VERSION="v$(tr -d '[:space:]' < VERSION)"
+          if git ls-remote --exit-code --tags origin "refs/tags/$VERSION" >/dev/null; then
+            echo "::error::La versión $VERSION ya existe. Sube el número en VERSION (scripts/release.sh)."
+            exit 1
+          fi
+          echo "Se liberará $VERSION"
 
       - name: Lint y pruebas (scripts/test.sh)
         run: ./scripts/test.sh
@@ -137,14 +156,14 @@ jobs:
           echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           VERSION="${{ steps.meta.outputs.version }}"
           docker push "$IMAGE:sha-${GITHUB_SHA::7}"
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+          if [ "$LIBERACION" = "true" ]; then
             docker push "$IMAGE:$VERSION"
             docker push "$IMAGE:latest"
           fi
           {
             echo "### Artefacto publicado"
             echo "- \`$IMAGE:sha-${GITHUB_SHA::7}\`"
-            if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            if [ "$LIBERACION" = "true" ]; then
               echo "- \`$IMAGE:$VERSION\` y \`latest\`"
             fi
           } >> "$GITHUB_STEP_SUMMARY"
@@ -213,7 +232,7 @@ jobs:
   liberar:
     name: 4 · Publicar la liberación (GitHub Release)
     needs: [artefacto, desplegar]
-    if: startsWith(github.ref, 'refs/tags/v') && needs.desplegar.outputs.desplegado == 'true'
+    if: needs.desplegar.outputs.desplegado == 'true' && (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.liberar))
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -224,14 +243,20 @@ jobs:
         with:
           path: evidencias
 
-      - name: Crear la liberación
+      - name: Crear la liberación (tag + GitHub Release)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cd evidencias && zip -qr ../evidencias-${GITHUB_REF_NAME}.zip . && cd ..
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            TAG="$GITHUB_REF_NAME"
+          else
+            TAG="v$(tr -d '[:space:]' < VERSION)"
+          fi
+          cd evidencias && zip -qr "../evidencias-${TAG}.zip" . && cd ..
           NOTAS="$(awk '/^## /{n++} n==1' CHANGELOG.md)"
-          gh release create "$GITHUB_REF_NAME" "evidencias-${GITHUB_REF_NAME}.zip" \
-            --title "Órbita Kids API $GITHUB_REF_NAME" \
+          # --target crea el tag sobre el commit desplegado si todavía no existe.
+          gh release create "$TAG" "evidencias-${TAG}.zip" --target "$GITHUB_SHA" \
+            --title "Órbita Kids API $TAG" \
             --notes "${NOTAS}
 
           **Imagen:** \`${IMAGE}:${{ needs.artefacto.outputs.version }}\`

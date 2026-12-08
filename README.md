@@ -99,6 +99,10 @@ tag vX.Y.Z ────────► 1 ──► 2 ──► 3 Despliegue en R
 git push origin main --follow-tags
 ```
 
+O desde GitHub, sin terminal: actualiza `VERSION` y `CHANGELOG.md` en `main` y ejecuta
+*Actions* → *CI/CD · liberación y despliegue* → *Run workflow* con **liberar** marcado. Al pasar la
+verificación, el pipeline crea el tag `v<VERSION>` y el Release.
+
 ## Configuración inicial (una sola vez)
 
 1. **Railway** (https://railway.com) → entrar con GitHub. No pide tarjeta.
