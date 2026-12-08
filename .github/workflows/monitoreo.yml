@@ -1,0 +1,42 @@
+# Monitoreo externo periódico (sin servidores propios).
+# Cada 30 minutos mide disponibilidad y latencia de la API publicada.
+# Si el servicio no responde, la ejecución falla y GitHub avisa por correo.
+name: Monitoreo · sonda de disponibilidad
+
+on:
+  schedule:
+    - cron: "17,47 * * * *"
+  workflow_dispatch:
+    inputs:
+      muestras:
+        description: "Número de peticiones de la sonda"
+        default: "20"
+
+permissions:
+  contents: read
+
+jobs:
+  sonda:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Medir la API publicada
+        env:
+          API_URL: ${{ vars.API_URL }}
+        run: |
+          if [ -z "$API_URL" ]; then
+            echo "::warning::Falta la variable API_URL; no hay servicio que medir."
+            exit 0
+          fi
+          python3 scripts/sonda.py "$API_URL" --muestras "${{ inputs.muestras || '20' }}"
+
+      - name: Guardar mediciones
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sonda-${{ github.run_id }}
+          path: reportes/sonda.csv
+          if-no-files-found: ignore
+          retention-days: 30

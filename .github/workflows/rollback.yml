@@ -1,0 +1,53 @@
+# Reversión manual: vuelve a poner en línea una versión estable anterior.
+# Actions → «Reversión (rollback)» → Run workflow → escribir el tag, por ejemplo v1.0.0.
+name: Reversión (rollback)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Tag de la versión estable a restaurar (ej. v1.0.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-cd-despliegue
+  cancel-in-progress: false
+
+jobs:
+  revertir:
+    name: Restaurar ${{ inputs.version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment:
+      name: produccion
+      url: ${{ vars.API_URL }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Validar que la versión exista
+        run: |
+          if ! git rev-parse -q --verify "refs/tags/${{ inputs.version }}" >/dev/null; then
+            echo "::error::No existe el tag ${{ inputs.version }}"
+            git tag --list 'v*'
+            exit 1
+          fi
+
+      - name: Desplegar la versión anterior y verificarla (scripts/rollback.sh)
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          API_URL: ${{ vars.API_URL }}
+        run: ./scripts/rollback.sh "${{ inputs.version }}"
+
+      - name: Guardar evidencias
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reportes-rollback
+          path: reportes/
+          if-no-files-found: ignore

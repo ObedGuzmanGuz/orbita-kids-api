@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: orbita-kids-api
+    folder: Órbita Kids
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards

@@ -1,0 +1,4 @@
+# Cambia el host por el de tu servicio en Render (sin https:// ni barra final).
+- targets: ["orbita-kids-api.onrender.com"]
+  labels:
+    entorno: produccion

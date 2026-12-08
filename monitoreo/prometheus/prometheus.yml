@@ -1,0 +1,16 @@
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+
+rule_files:
+  - /etc/prometheus/alertas.yml
+
+scrape_configs:
+  # Métricas internas de la API publicada (GET /metrics por HTTPS).
+  - job_name: orbita-kids-api
+    scheme: https
+    metrics_path: /metrics
+    scrape_timeout: 25s
+    file_sd_configs:
+      - files: [/etc/prometheus/objetivos.yml]
+        refresh_interval: 1m

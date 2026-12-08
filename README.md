@@ -1,0 +1,123 @@
+# Órbita Kids · API de demostración
+
+API REST que sirve los datos de la app móvil **Órbita Kids** (misiones, intentos y progreso del
+estudiante). Es la unidad desplegable del trabajo final de *Gestión del Proceso de Desarrollo de
+Software* (opción B: API del backend).
+
+> **Alcance.** El backend real del proyecto todavía no existe; esta API implementa el contrato que
+> usa la app con **datos de demostración en memoria** (sin base de datos). El trabajo se centra en el
+> proceso de liberación, despliegue, verificación y monitoreo, no en las funciones.
+
+| | |
+|---|---|
+| Versión | ver [`VERSION`](VERSION) y [`CHANGELOG.md`](CHANGELOG.md) |
+| Tecnología | Python 3.12 · FastAPI · Uvicorn · Docker |
+| Pipeline | GitHub Actions ([`ci-cd.yml`](.github/workflows/ci-cd.yml)) |
+| Alojamiento | Render (plan gratuito, servicio web con Docker) |
+| Artefacto | Imagen `ghcr.io/obedguzmanguz/orbita-kids-api:<versión>` |
+| Monitoreo | `/metrics` (Prometheus) · tablero de Grafana · sonda programada |
+
+## Endpoints
+
+| Método | Ruta | Uso |
+|---|---|---|
+| GET | `/health` | Salud básica. Render la usa para aprobar cada despliegue. |
+| GET | `/ready` | Lista para tráfico (datos cargados, `API_KEY` configurada). |
+| GET | `/version` | Versión, commit y tiempo en línea. El pipeline la usa para verificar. |
+| GET | `/metrics` | Métricas en formato Prometheus. |
+| GET | `/docs` | Documentación interactiva (Swagger). |
+| GET | `/api/v1/misiones` | Catálogo de misiones (`?grado=1`). |
+| GET | `/api/v1/misiones/{id}` | Detalle de una misión. |
+| POST | `/api/v1/misiones/{id}/intentos` | Registra un intento. Requiere `X-API-Key`. Idempotente por `intento_id`. |
+| GET | `/api/v1/estudiantes/{id}/progreso` | Progreso del estudiante (`luna.astro`, `teo.cosmos`). |
+
+Detalle del contrato: [`docs/API.md`](docs/API.md).
+
+## Estructura
+
+```
+app/                 código de la API (config, datos, observabilidad)
+tests/               pruebas unitarias y de contrato (pytest)
+scripts/             build, pruebas, despliegue, verificación, reversión, sonda
+.github/workflows/   ci-cd.yml · rollback.yml · monitoreo.yml
+Dockerfile           imagen de ejecución (multi-etapa, usuario sin privilegios)
+render.yaml          entorno de liberación como código (Blueprint de Render)
+monitoreo/           Prometheus + Grafana para la API publicada
+docs/                contrato de la API y procedimiento de recuperación
+```
+
+## Variables de entorno
+
+| Variable | Valor por defecto | Descripción |
+|---|---|---|
+| `APP_ENV` | `local` (`production` en la imagen) | Nombre del entorno. |
+| `LOG_LEVEL` | `INFO` | Nivel de los registros (JSON a la salida estándar). |
+| `API_KEY` | — | Clave para registrar intentos. En Render se **genera sola**; nunca va en el repo. |
+| `CORS_ORIGINS` | `*` | Orígenes permitidos, separados por coma. |
+| `PORT` | `8000` | Puerto HTTP (Render lo puede reemplazar). |
+| `GIT_COMMIT` / `RENDER_GIT_COMMIT` | — | Commit que reporta `/version`. |
+
+Copia [`.env.example`](.env.example) a `.env` para correr en local.
+
+## Correr en local
+
+Requisitos: Docker y, para los scripts, Git Bash (en Windows) y Python 3.12.
+
+```bash
+cp .env.example .env
+./scripts/build.sh          # genera la imagen orbita-kids-api:<versión>
+./scripts/run_local.sh      # http://localhost:8000/docs
+python scripts/smoke_test.py http://localhost:8000 --api-key cambia-esta-clave
+```
+
+Sin Docker:
+
+```bash
+pip install -r requirements-dev.txt
+./scripts/test.sh                       # lint + pruebas + cobertura
+uvicorn app.main:app --reload
+```
+
+## Pipeline
+
+```
+push / PR a main ──► 1 Lint y pruebas ──► 2 Imagen Docker + pruebas de humo del contenedor ──► GHCR
+tag vX.Y.Z ────────► 1 ──► 2 ──► 3 Despliegue en Render (deploy hook) + verificación pública ──► 4 Release
+```
+
+1. **Lint y pruebas** — `ruff` y `pytest` con cobertura; revisa que el tag coincida con `VERSION`.
+2. **Artefacto** — construye la imagen, la levanta, corre las pruebas de humo, espera el
+   `HEALTHCHECK` de Docker y la publica en GitHub Container Registry.
+3. **Despliegue** — pide a Render el despliegue del commit exacto y espera a que `/version` lo
+   reporte; luego corre las pruebas de humo contra la URL pública.
+4. **Liberación** — crea el GitHub Release con las notas y las evidencias.
+
+### Liberar una versión nueva
+
+```bash
+./scripts/release.sh 1.1.0 "Qué cambió"
+git push origin main --follow-tags
+```
+
+## Configuración inicial (una sola vez)
+
+1. **Render** → *New* → *Blueprint* → elegir este repositorio → *Apply*. Se crea el servicio
+   `orbita-kids-api` con lo definido en `render.yaml` (plan gratuito, `/health`, `API_KEY` generada).
+2. En el servicio de Render → *Settings* → *Deploy Hook* → copiar la URL.
+3. En GitHub → *Settings* → *Secrets and variables* → *Actions*:
+   - **Secret** `RENDER_DEPLOY_HOOK_URL` = la URL del deploy hook.
+   - **Variable** `API_URL` = la URL pública, por ejemplo `https://orbita-kids-api.onrender.com`.
+4. Ejecutar *Actions* → *CI/CD* → *Run workflow*, o subir un tag.
+
+## Monitoreo
+
+- **Registros:** panel de Render → *Logs* (una línea JSON por petición, con `request_id`,
+  `status` y `duration_ms`).
+- **Métricas:** `GET /metrics`. Para verlas en Grafana: [`monitoreo/README.md`](monitoreo/README.md).
+- **Sonda programada:** el workflow *Monitoreo* mide disponibilidad y latencia cada 30 minutos.
+
+## Recuperación ante fallos
+
+Ver [`docs/RECUPERACION.md`](docs/RECUPERACION.md). Resumen: si un despliegue nuevo no pasa `/health`,
+Render conserva la versión anterior; para volver a una versión estable se ejecuta *Actions* →
+*Reversión (rollback)* con el tag, o `./scripts/rollback.sh v1.0.0`.
