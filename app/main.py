@@ -4,7 +4,7 @@ Rutas operativas (para el despliegue y el monitoreo):
   GET /health   salud básica (Railway la usa para aprobar cada despliegue)
   GET /ready    lista para recibir tráfico (datos cargados, configuración válida)
   GET /version  versión y commit desplegados (el pipeline la usa para verificar)
-  GET /metrics  métricas en formato Prometheus
+  GET /metrics  métricas en formato Prometheus (protegidas con METRICS_TOKEN si existe)
 
 Rutas de negocio (contrato de la app móvil, prefijo /api/v1):
   GET  /api/v1/misiones
@@ -15,6 +15,8 @@ Rutas de negocio (contrato de la app móvil, prefijo /api/v1):
 
 from __future__ import annotations
 
+import base64
+import binascii
 import hmac
 import time
 import uuid
@@ -56,6 +58,7 @@ async def ciclo_de_vida(_: FastAPI):
                 "commit": settings.commit,
                 "environment": settings.environment,
                 "api_key_configurada": bool(settings.api_key),
+                "metrics_protegidas": bool(settings.metrics_token),
             }
         },
     )
@@ -107,6 +110,36 @@ def exigir_api_key(x_api_key: str | None = Header(default=None)) -> None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "X-API-Key inválida o ausente")
 
 
+def _token_de_metricas(authorization: str | None) -> str:
+    """Extrae el token de `Bearer <token>` o la contraseña de `Basic <usuario:token>`."""
+    if not authorization:
+        return ""
+    esquema, _, valor = authorization.partition(" ")
+    if esquema.lower() == "bearer":
+        return valor.strip()
+    if esquema.lower() == "basic":
+        try:
+            decodificado = base64.b64decode(valor.strip(), validate=True).decode()
+        except (binascii.Error, UnicodeDecodeError):
+            return ""
+        return decodificado.partition(":")[2]
+    return ""
+
+
+def exigir_token_metricas(authorization: str | None = Header(default=None)) -> None:
+    """Grafana Cloud solo lee métricas de URLs protegidas: si METRICS_TOKEN existe,
+    /metrics lo exige. Sin la variable (en local) queda abierto."""
+    if not settings.metrics_token:
+        return
+    recibido = _token_de_metricas(authorization)
+    if not recibido or not hmac.compare_digest(recibido, settings.metrics_token):
+        raise HTTPException(
+            status.HTTP_401_UNAUTHORIZED,
+            "Token de métricas inválido o ausente",
+            headers={"WWW-Authenticate": 'Bearer realm="metrics"'},
+        )
+
+
 # --------------------------------------------------------- rutas operativas
 @app.get("/", tags=["operacion"])
 def raiz() -> dict:
@@ -147,7 +180,12 @@ def version() -> dict:
     }
 
 
-@app.get("/metrics", tags=["operacion"], include_in_schema=False)
+@app.get(
+    "/metrics",
+    tags=["operacion"],
+    include_in_schema=False,
+    dependencies=[Depends(exigir_token_metricas)],
+)
 def metrics() -> Response:
     return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 

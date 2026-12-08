@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 import urllib.request
@@ -61,7 +62,9 @@ def main() -> int:
             return 1
         time.sleep(args.intervalo)
 
-    resultados = smoke_test.ejecutar(base, args.api_key, args.commit)
+    resultados = smoke_test.ejecutar(
+        base, args.api_key, args.commit, os.getenv("METRICS_TOKEN") or None
+    )
     smoke_test.escribir_resumen(base, resultados)
     Path(args.salida).parent.mkdir(parents=True, exist_ok=True)
     Path(args.salida).write_text(

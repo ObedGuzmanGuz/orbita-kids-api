@@ -117,7 +117,7 @@ jobs:
       - name: Levantar el contenedor (entorno de liberación)
         run: |
           docker run -d --name api -p 8000:8000 \
-            -e APP_ENV=ci -e API_KEY=clave-solo-para-ci \
+            -e APP_ENV=ci -e API_KEY=clave-solo-para-ci -e METRICS_TOKEN=token-solo-para-ci \
             "$IMAGE:${{ steps.meta.outputs.version }}"
           for i in $(seq 1 30); do
             curl -fsS http://localhost:8000/health && break
@@ -127,7 +127,7 @@ jobs:
       - name: Pruebas de humo contra el contenedor
         run: |
           python3 scripts/smoke_test.py http://localhost:8000 \
-            --api-key clave-solo-para-ci --commit "$GITHUB_SHA" \
+            --api-key clave-solo-para-ci --metrics-token token-solo-para-ci --commit "$GITHUB_SHA" \
             --salida reportes/smoke-contenedor.json
 
       - name: Esperar el HEALTHCHECK de Docker
@@ -216,6 +216,8 @@ jobs:
       - name: Verificación posterior al despliegue
         id: verificar
         if: steps.cfg.outputs.listo == 'true'
+        env:
+          METRICS_TOKEN: ${{ secrets.METRICS_TOKEN }}
         run: |
           python3 scripts/verify_deploy.py "${{ vars.API_URL }}" \
             --commit "$GITHUB_SHA" --salida reportes/verificacion.json

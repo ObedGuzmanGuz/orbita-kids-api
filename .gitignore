@@ -9,3 +9,4 @@ reportes/
 venv/
 .env
 *.log
+monitoreo/prometheus/metrics_token.txt

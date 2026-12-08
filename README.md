@@ -54,6 +54,7 @@ docs/                contrato de la API y procedimiento de recuperación
 | `LOG_LEVEL` | `INFO` | Nivel de los registros (JSON a la salida estándar). |
 | `API_KEY` | — | Clave para registrar intentos. Se define en Railway → *Variables*; nunca va en el repo. |
 | `CORS_ORIGINS` | `*` | Orígenes permitidos, separados por coma. |
+| `METRICS_TOKEN` | — | Si existe, `/metrics` exige `Authorization: Bearer <token>` (o Basic auth). |
 | `PORT` | `8000` | Puerto HTTP (Railway asigna el suyo). |
 | `GIT_COMMIT` / archivo `COMMIT` | — | Commit que reporta `/version` (el pipeline escribe `COMMIT` antes de desplegar). |
 
@@ -122,7 +123,10 @@ verificación, el pipeline crea el tag `v<VERSION>` y el Release.
 
 - **Registros:** Railway → servicio → *Deployments* → *View logs* (una línea JSON por petición,
   con `request_id`, `status` y `duration_ms`).
-- **Métricas:** `GET /metrics`. Para verlas en Grafana: [`monitoreo/README.md`](monitoreo/README.md).
+- **Tablero en vivo (Grafana Cloud):** _enlace público pendiente_ · cómo se conectó:
+  [`monitoreo/GRAFANA_CLOUD.md`](monitoreo/GRAFANA_CLOUD.md).
+- **Métricas:** `GET /metrics` (protegido con `METRICS_TOKEN`). Versión local con Docker:
+  [`monitoreo/README.md`](monitoreo/README.md).
 - **Sonda programada:** el workflow *Monitoreo* mide disponibilidad y latencia cada 30 minutos.
 
 ## Recuperación ante fallos

@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Genera el tablero de Grafana «Órbita Kids · API» (grafana/dashboards/*.json).
+"""Genera el tablero de Grafana «Órbita Kids · API» en dos versiones:
+
+- grafana/dashboards/orbita-kids-api.json: para el Grafana local de docker-compose.
+- grafana-cloud/orbita-kids-api.json: para importarlo en Grafana Cloud
+  (Dashboards → New → Import); al importarlo se elige la fuente Prometheus.
 
 Se genera con código para que el tablero quede versionado y sea reproducible.
 Uso: python monitoreo/generar_dashboard.py
@@ -11,7 +15,9 @@ import json
 from pathlib import Path
 
 DS = {"type": "prometheus", "uid": "prometheus-api"}
-JOB = 'job="orbita-kids-api"'
+# Coincide con el job local ("orbita-kids-api") y con el scrape job de Grafana Cloud,
+# que se nombra igual y al que Grafana puede agregar un prefijo.
+JOB = 'job=~".*orbita-kids-api.*"'
 _id = 0
 
 
@@ -53,7 +59,7 @@ paneles = [
     panel(
         "Servicio en línea",
         "stat",
-        [(f"up{{{JOB}}}", "")],
+        [(f"max(up{{{JOB}}}) or max(orbita_api_info{{{JOB}}})", "")],
         0,
         0,
         4,
@@ -75,7 +81,7 @@ paneles = [
     panel(
         "Disponibilidad (24 h) · objetivo ≥ 99 %",
         "stat",
-        [(f"avg_over_time(up{{{JOB}}}[24h]) * 100", "")],
+        [(f"avg_over_time(max(up{{{JOB}}})[24h:1m]) * 100", "")],
         4,
         0,
         5,
@@ -227,6 +233,27 @@ tablero = {
     "annotations": {"list": []},
 }
 
-destino = Path(__file__).resolve().parent / "grafana" / "dashboards" / "orbita-kids-api.json"
-destino.write_text(json.dumps(tablero, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-print(f"Tablero escrito en {destino}")
+base = Path(__file__).resolve().parent
+local = base / "grafana" / "dashboards" / "orbita-kids-api.json"
+local.write_text(json.dumps(tablero, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+print(f"Tablero local escrito en {local}")
+
+# Versión para Grafana Cloud: la fuente de datos se elige al importar.
+texto = json.dumps(tablero, indent=2, ensure_ascii=False)
+texto = texto.replace('"uid": "prometheus-api"', '"uid": "${DS_PROMETHEUS}"')
+nube = json.loads(texto)
+nube["__inputs"] = [
+    {
+        "name": "DS_PROMETHEUS",
+        "label": "Prometheus",
+        "description": "Fuente Prometheus de Grafana Cloud (grafanacloud-…-prom)",
+        "type": "datasource",
+        "pluginId": "prometheus",
+        "pluginName": "Prometheus",
+    }
+]
+nube.pop("uid", None)
+destino = base / "grafana-cloud" / "orbita-kids-api.json"
+destino.parent.mkdir(exist_ok=True)
+destino.write_text(json.dumps(nube, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+print(f"Tablero para Grafana Cloud escrito en {destino}")

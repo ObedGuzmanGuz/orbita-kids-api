@@ -1,4 +1,6 @@
-# Monitoreo de la API con Prometheus y Grafana
+# Monitoreo de la API con Prometheus y Grafana (local)
+
+> El monitoreo publicado, con enlace público, está en Grafana Cloud: ver [GRAFANA_CLOUD.md](GRAFANA_CLOUD.md).
 
 Prometheus lee `GET /metrics` de la API publicada cada 30 segundos y Grafana muestra el tablero
 **«Órbita Kids · API»** con los indicadores de operación y el nivel de servicio objetivo.
@@ -7,11 +9,13 @@ Prometheus lee `GET /metrics` de la API publicada cada 30 segundos y Grafana mue
 
 1. Edita `prometheus/objetivos.yml` y pon el host de tu servicio de Railway
    (por ejemplo `orbita-kids-api-production.up.railway.app`, sin `https://`).
-2. Desde esta carpeta:
+2. Si la API tiene `METRICS_TOKEN`, crea `prometheus/metrics_token.txt` con ese valor
+   (el archivo está en `.gitignore`).
+3. Desde esta carpeta:
    ```bash
    docker compose up -d
    ```
-3. Abre Grafana en http://localhost:3001 (usuario `admin`, contraseña `orbita123`; también entra
+4. Abre Grafana en http://localhost:3001 (usuario `admin`, contraseña `orbita123`; también entra
    como lector sin contraseña). Prometheus queda en http://localhost:9091.
 
 Se usan los puertos 3001 y 9091 para no chocar con el monitoreo de la app móvil (3000 y 9090).

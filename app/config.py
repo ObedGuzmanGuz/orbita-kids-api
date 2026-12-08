@@ -53,6 +53,8 @@ class Settings:
     environment: str = field(default_factory=lambda: os.getenv("APP_ENV", "local"))
     log_level: str = field(default_factory=lambda: os.getenv("LOG_LEVEL", "INFO").upper())
     api_key: str = field(default_factory=lambda: os.getenv("API_KEY", ""))
+    # Si se define, GET /metrics exige este token (Bearer o contraseña de Basic auth).
+    metrics_token: str = field(default_factory=lambda: os.getenv("METRICS_TOKEN", ""))
     cors_origins: list[str] = field(default_factory=lambda: _lista(os.getenv("CORS_ORIGINS", "*")))
 
 

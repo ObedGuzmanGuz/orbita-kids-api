@@ -46,7 +46,12 @@ def pedir(url: str, metodo: str = "GET", cuerpo: dict | None = None, cabeceras: 
     return codigo, texto, ms
 
 
-def ejecutar(base: str, api_key: str | None, commit_esperado: str | None) -> list[dict]:
+def ejecutar(
+    base: str,
+    api_key: str | None,
+    commit_esperado: str | None,
+    metrics_token: str | None = None,
+) -> list[dict]:
     base = base.rstrip("/")
     resultados: list[dict] = []
 
@@ -84,9 +89,16 @@ def ejecutar(base: str, api_key: str | None, commit_esperado: str | None) -> lis
         return codigo == 200 and total > 0, f"HTTP {codigo}, {total} misiones", ms
 
     def metricas():
+        if metrics_token:
+            cabeceras = {"Authorization": f"Bearer {metrics_token}"}
+            codigo, texto, ms = pedir(f"{base}/metrics", cabeceras=cabeceras)
+            ok = codigo == 200 and "http_requests_total" in texto
+            return ok, f"HTTP {codigo} con token", ms
+        # Sin token: se acepta 200 (abierto) o 401 (protegido con METRICS_TOKEN).
         codigo, texto, ms = pedir(f"{base}/metrics")
-        ok = codigo == 200 and "http_requests_total" in texto
-        return ok, f"HTTP {codigo}", ms
+        if codigo == 401:
+            return True, "HTTP 401 (protegido con token)", ms
+        return codigo == 200 and "http_requests_total" in texto, f"HTTP {codigo}", ms
 
     def sin_clave():
         cuerpo = {"estudiante_id": "luna.astro", "aciertos": 1, "total": 5}
@@ -137,10 +149,13 @@ def main() -> int:
     parser.add_argument("url", help="URL base, por ejemplo http://localhost:8000")
     parser.add_argument("--api-key", default=os.getenv("API_KEY"), help="Clave para el POST")
     parser.add_argument("--commit", help="Commit que debe reportar /version")
+    parser.add_argument(
+        "--metrics-token", default=os.getenv("METRICS_TOKEN"), help="Token de /metrics"
+    )
     parser.add_argument("--salida", help="Archivo JSON donde guardar los resultados")
     args = parser.parse_args()
 
-    resultados = ejecutar(args.url, args.api_key, args.commit)
+    resultados = ejecutar(args.url, args.api_key, args.commit, args.metrics_token)
     escribir_resumen(args.url, resultados)
     if args.salida:
         Path(args.salida).parent.mkdir(parents=True, exist_ok=True)

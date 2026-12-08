@@ -11,6 +11,11 @@ scrape_configs:
     scheme: https
     metrics_path: /metrics
     scrape_timeout: 25s
+    # Si la API tiene METRICS_TOKEN, pon el mismo valor en metrics_token.txt
+    # (archivo ignorado por Git, nunca se sube al repositorio).
+    authorization:
+      type: Bearer
+      credentials_file: /etc/prometheus/metrics_token.txt
     file_sd_configs:
       - files: [/etc/prometheus/objetivos.yml]
         refresh_interval: 1m
